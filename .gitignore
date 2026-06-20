@@ -1,0 +1,150 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# SEGREDOS / CREDENCIAIS — NUNCA subir ao repositório
+# ─────────────────────────────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.secret
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# ─────────────────────────────────────────────────────────────────────────────
+# JAVA / MAVEN (todos os serviços Spring Boot)
+# ─────────────────────────────────────────────────────────────────────────────
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+
+# Maven wrapper
+.mvn/wrapper/maven-wrapper.properties
+
+# Log files gerados pelos serviços Java
+*.log
+logs/
+
+# ─────────────────────────────────────────────────────────────────────────────
+# NODE / NPM (frontend Vite + React)
+# ─────────────────────────────────────────────────────────────────────────────
+node_modules/
+dist/
+dist-ssr/
+.output/
+.cache/
+
+# Vite cache
+.vite/
+
+# Arquivos de build do frontend
+frontend/dist/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
+# npm / yarn / pnpm lock (manter apenas um — o do projeto)
+# Descomente a linha abaixo se preferir remover o lock do frontend:
+# frontend/package-lock.json
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DOCKER
+# ─────────────────────────────────────────────────────────────────────────────
+# Volumes locais do Docker (se montados na raiz do projeto)
+docker-volumes/
+postgres-data/
+pgdata/
+
+# ─────────────────────────────────────────────────────────────────────────────
+# IDEs e editores
+# ─────────────────────────────────────────────────────────────────────────────
+
+# IntelliJ IDEA / JetBrains
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Eclipse
+.project
+.classpath
+.settings/
+.factorypath
+bin/
+
+# NetBeans
+nbproject/
+build/
+nbbuild/
+dist/
+nbdist/
+nbactions.xml
+nb-configuration.xml
+
+# Spring Tools Suite (STS)
+.sts4-cache/
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SISTEMA OPERACIONAL
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TESTES E COBERTURA
+# ─────────────────────────────────────────────────────────────────────────────
+coverage/
+*.lcov
+.nyc_output/
+
+# JUnit / Surefire / Jacoco
+**/surefire-reports/
+**/failsafe-reports/
+**/jacoco.exec
+**/jacoco/
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MISCELÂNEA
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Arquivos temporários
+*.tmp
+*.temp
+*.swp
+*.bak
+*.orig
+
+# TypeScript incremental build
+*.tsbuildinfo
+
+# Yarn PnP
+.pnp.*
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz

@@ -1,0 +1,22 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: eureka-server
+
+eureka:
+  client:
+    # O próprio Eureka não precisa se registrar nem buscar outros serviços
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Em ambiente de aprendizado/dev, desativa proteção que evita expulsar
+    # instâncias "perdidas" — útil porque vamos subir/derrubar serviços manualmente
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 5000
+
+logging:
+  level:
+    com.netflix.eureka: WARN
+    com.netflix.discovery: WARN

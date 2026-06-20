@@ -1,0 +1,222 @@
+# ─────────────────────────────────────────────────────────────
+# LibrasSign — Orquestração completa de microsserviços
+#
+# Ordem de subida (gerenciada por depends_on + healthcheck):
+#   1. postgres, rabbitmq          (infraestrutura)
+#   2. eureka-server               (service discovery)
+#   3. auth-service, dictionary-service, log-service  (serviços base)
+#   4. chat-service                (depende de dictionary via Eureka)
+#   5. api-gateway                 (depende de todos via Eureka)
+#   6. frontend                    (depende do gateway)
+#
+# Subir tudo:    docker compose up --build
+# Subir 1 serviço: docker compose up --build auth-service
+# Logs de 1 serviço: docker compose logs -f chat-service
+# ─────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Infraestrutura ──────────────────────────────────────────
+
+  postgres:
+    image: pgvector/pgvector:pg16   # imagem Postgres 16 com extensão pgvector pré-instalada
+    container_name: librassign-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docs/database:/docker-entrypoint-initdb.d   # roda 00-init-databases.sql e 01-dict-db-schema.sql automaticamente
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - librassign-net
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: librassign-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"     # protocolo AMQP (usado pelos serviços)
+      - "15672:15672"   # painel de administração web (http://localhost:15672)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - librassign-net
+
+  # ── Service Discovery ────────────────────────────────────────
+
+  eureka-server:
+    build: ./eureka-server
+    container_name: librassign-eureka
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - librassign-net
+
+  # ── Serviços de domínio ──────────────────────────────────────
+
+  auth-service:
+    build: ./auth-service
+    container_name: librassign-auth
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      RABBITMQ_HOST: rabbitmq
+      EUREKA_URL: http://eureka-server:8761/eureka
+      JWT_SECRET: ${JWT_SECRET:-troque-esta-chave-em-producao-minimo-256-bits-1234567890}
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - librassign-net
+
+  dictionary-service:
+    build: ./dictionary-service
+    container_name: librassign-dictionary
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      EUREKA_URL: http://eureka-server:8761/eureka
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_API_BASE_URL: ${EMBEDDING_API_BASE_URL:-https://api.openai.com/v1}
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - librassign-net
+
+  log-service:
+    build: ./log-service
+    container_name: librassign-log
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      RABBITMQ_HOST: rabbitmq
+      EUREKA_URL: http://eureka-server:8761/eureka
+    ports:
+      - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - librassign-net
+
+  chat-service:
+    build: ./chat-service
+    container_name: librassign-chat
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      RABBITMQ_HOST: rabbitmq
+      EUREKA_URL: http://eureka-server:8761/eureka
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      VLIBRAS_API_BASE_URL: ${VLIBRAS_API_BASE_URL:-https://vlibras.gov.br/api}
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      dictionary-service:
+        condition: service_started
+    networks:
+      - librassign-net
+
+  # ── Gateway ───────────────────────────────────────────────────
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: librassign-gateway
+    restart: unless-stopped
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      JWT_SECRET: ${JWT_SECRET:-troque-esta-chave-em-producao-minimo-256-bits-1234567890}
+    ports:
+      - "8080:8080"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+      chat-service:
+        condition: service_started
+      dictionary-service:
+        condition: service_started
+      log-service:
+        condition: service_started
+    networks:
+      - librassign-net
+
+  # ── Frontend ──────────────────────────────────────────────────
+
+  frontend:
+    build: ./frontend
+    container_name: librassign-frontend
+    restart: unless-stopped
+    environment:
+      VITE_GATEWAY_URL: http://localhost:8080
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - librassign-net
+
+networks:
+  librassign-net:
+    driver: bridge
+
+volumes:
+  postgres_data:

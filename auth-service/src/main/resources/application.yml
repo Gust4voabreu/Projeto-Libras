@@ -1,0 +1,63 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: auth-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/auth_db
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+
+  jpa:
+    hibernate:
+      # update: o Hibernate cria/ajusta a tabela sozinho ao subir.
+      # O schema também está documentado em docs/database/02-auth-db-schema.sql
+      # para quem quiser montar manualmente ou conferir o DDL sem rodar a app.
+      # Em produção, troque para "validate" e use só o script SQL.
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    # Se o broker estiver fora do ar, não trava a inicialização do serviço
+    connection-timeout: 5000
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+jwt:
+  # ATENÇÃO: em produção, definir via variável de ambiente JWT_SECRET
+  # Esta chave precisa ser IDÊNTICA no auth-service e no api-gateway
+  secret: ${JWT_SECRET:troque-esta-chave-em-producao-minimo-256-bits-1234567890}
+  access-token-expiration-ms: 900000      # 15 minutos
+  refresh-token-expiration-ms: 604800000  # 7 dias
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    br.com.librassign: INFO
+    org.springframework.security: WARN

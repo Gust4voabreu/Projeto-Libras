@@ -1,0 +1,64 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      # "lb://" indica ao Gateway para resolver o host via Eureka
+      # (Load Balanced) em vez de usar uma URL fixa
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth/**
+
+        - id: chat-service
+          uri: lb://chat-service
+          predicates:
+            - Path=/chat/**
+
+        - id: dictionary-service
+          uri: lb://dictionary-service
+          predicates:
+            - Path=/dictionary/**
+
+        - id: log-service
+          uri: lb://log-service
+          predicates:
+            - Path=/logs/**
+
+      # Descoberta automática de rotas pelo nome do serviço no Eureka
+      # (desativado — preferimos rotas explícitas acima para clareza didática)
+      discovery:
+        locator:
+          enabled: false
+
+cors:
+  allowed-origins:
+    - http://localhost:3000
+    - http://localhost:5173
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+# IDÊNTICO ao jwt.secret do auth-service — mesma chave de assinatura
+jwt:
+  secret: ${JWT_SECRET:troque-esta-chave-em-producao-minimo-256-bits-1234567890}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+logging:
+  level:
+    br.com.librassign: INFO
+    org.springframework.cloud.gateway: INFO
